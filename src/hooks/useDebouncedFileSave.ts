@@ -1,7 +1,9 @@
-// hooks/useDebouncedFileSave.ts
 import { useMutation } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import useProjectStore from "../state/ProjectStore";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
 
 async function patchFileContent({
   projectId,
@@ -14,7 +16,7 @@ async function patchFileContent({
   content: string;
   token?: string;
 }) {
-  const res = await fetch(`http://localhost:8000/database/projects/${encodeURIComponent(projectId)}/files`, {
+  const res = await fetch(`${API_BASE_URL}/database/projects/${encodeURIComponent(projectId)}/files`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",
@@ -28,11 +30,7 @@ async function patchFileContent({
   }
 }
 
-/** 
- * Kiveszi az inline Tailwind blokkot: <style id="tw-built"> ... </style>
- * – csak pontosan az id="tw-built" stílusblokkot töröljük
- * – case-insensitive, és több soron is működik
- */
+
 function stripTwBuilt(html: string): string {
   if (!html) return html;
   return html.replace(
@@ -70,7 +68,6 @@ export function useDebouncedFileSave({
   }, [key]);
 
   const mutation = useMutation({
-    // ⬇️ itt történik a “mentés előtti” tisztítás CSAK index.html esetén
     mutationFn: async () => {
       const raw = latestContentRef.current ?? "";
       const contentToSave =
@@ -101,7 +98,6 @@ export function useDebouncedFileSave({
             .project?.files.find((f) => f.name === fileName)?.content ?? "";
         prevContentRef.current = current;
       }
-      // A szerkesztőben továbbra is az INLINE-os verzió marad:
       latestContentRef.current = content;
       updateFile(fileName, content);
 

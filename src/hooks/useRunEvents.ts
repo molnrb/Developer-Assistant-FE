@@ -1,16 +1,21 @@
 import { useEffect, useRef } from "react";
-import { useRunStore } from "../state/runStore"; // <- tényleg stores
+import { useRunStore } from "../state/runStore";
 import type { RunEvent } from "../types/run-events";
+import useAuthStore from '../state/useAuthStore';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
 
 export function useRunEvents(runId?: string) {
   const pushEvent = useRunStore(s => s.pushEvent);
   const esRef = useRef<EventSource | null>(null);
+  const token = useAuthStore((state) => state.token);
 
   useEffect(() => {
     if (!runId) return;
 
-    const url = `http://localhost:8000/runs/${encodeURIComponent(runId)}/events`;
-    const es = new EventSource(url, { withCredentials: false }); // ha nincs cookie-auth
+    const url = `${API_BASE_URL}/runs/${encodeURIComponent(runId)}/events?token=${encodeURIComponent(token ?? '')}`;
+    const es = new EventSource(url, { withCredentials: false });
     esRef.current = es;
 
     es.onopen = () => console.info("[SSE] open", url);
@@ -30,5 +35,5 @@ export function useRunEvents(runId?: string) {
       esRef.current = null;
       console.info("[SSE] closed");
     };
-  }, [runId, pushEvent]);
+  }, [pushEvent, runId, token]);
 }

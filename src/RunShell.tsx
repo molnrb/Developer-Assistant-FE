@@ -14,7 +14,6 @@ export function RunShell() {
   const [main, setMain] = useState<Pane>("preview");
 
   return (
-    // was: fixed inset-0 ...
     <div className="relative h-full w-full bg-neutral-900 text-neutral-100 p-4 overflow-hidden">
       <AnimatePresence mode="wait">
         <motion.div
@@ -42,7 +41,6 @@ function MainLayout({  main, setMain, project }: MainLayoutProps) {
   return (
     <motion.div className="h-full w-full" layout transition={{ type: "spring", stiffness: 280, damping: 28 }}>
       <div className="grid h-full w-full grid-cols-12 gap-4">
-        {/* LARGE LEFT */}
         <motion.div
           key={`large-${main}`}
           layout
@@ -52,7 +50,6 @@ function MainLayout({  main, setMain, project }: MainLayoutProps) {
           <Pane kind={main} messages={project?.messages ?? []} large />
         </motion.div>
 
-        {/* RIGHT STACK */}
         <div className="col-span-12 lg:col-span-4 h-full flex flex-col gap-4 min-h-0">
           {(["preview", "chat", "code"] as Pane[])
             .filter((p) => p !== main)

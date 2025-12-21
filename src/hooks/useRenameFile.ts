@@ -1,6 +1,8 @@
-// hooks/useRenameFile.ts
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import useProjectStore from "../state/ProjectStore";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
 
 async function patchRenameFile({
   projectId,
@@ -14,7 +16,7 @@ async function patchRenameFile({
   token?: string;
 }) {
   const authToken = token ?? localStorage.getItem("token") ?? "";
-  const res = await fetch(`http://localhost:8000/database/projects/${encodeURIComponent(projectId)}/files/rename`, {
+  const res = await fetch(`${API_BASE_URL}/database/projects/${encodeURIComponent(projectId)}/files/rename`, {
     method: "PATCH",
     headers: {
       "Content-Type": "application/json",

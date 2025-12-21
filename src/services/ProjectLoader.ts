@@ -1,6 +1,6 @@
-// services/projectLoader.ts
 import useAuthStore from "../state/useAuthStore";
 import { twBuiltCss } from "../util/twBuiltCss";
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
 
 export type FullProjectResponse = {
   id: string;
@@ -11,7 +11,7 @@ export type FullProjectResponse = {
 
 export async function fetchProjectDirect(projectId: string): Promise<FullProjectResponse> {
   const { token } = useAuthStore.getState();
-  const res = await fetch(`http://localhost:8000/database/get_project/${projectId}`, {
+  const res = await fetch(`${API_BASE_URL}/database/get_project/${projectId}`, {
     headers: { Authorization: `Bearer ${token ?? ""}` },
   });
   if (!res.ok) {
@@ -19,13 +19,14 @@ export async function fetchProjectDirect(projectId: string): Promise<FullProject
     try {
       const d = await res.json();
       detail = typeof d?.detail === "string" ? ` (${d.detail})` : "";
-    } catch {/* ignore */}
+    } catch {
+      // ignore
+    }
     throw new Error(`Failed to fetch project: HTTP ${res.status}${detail}`);
   }
   return res.json();
 }
 
-// --- INLINE Tailwind a head-be ---
 export function ensureInlineTw(html: string | undefined, css: string): string {
   const styleBlock = `<style id="tw-built">${css}</style>`;
   if (!html) {

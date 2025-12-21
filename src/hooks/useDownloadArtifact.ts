@@ -1,15 +1,17 @@
   import { useMutation } from "@tanstack/react-query";
   import useAuthStore from "../state/useAuthStore";
 
+  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
+
   type DownloadResult = {
     blob: Blob;
     filename: string;
-    objectUrl: string; // URL.createObjectURL(blob)
+    objectUrl: string; 
   };
 
   function parseFilenameFromContentDisposition(header?: string | null): string | null {
     if (!header) return null;
-    // Content-Disposition: attachment; filename="run-123.zip"; filename*=UTF-8''run-123.zip
     const filenameStar = /filename\*=\s*[^']+'[^']*'([^;]+)/i.exec(header);
     if (filenameStar?.[1]) return decodeURIComponent(filenameStar[1]);
     const filename = /filename=\s*"([^"]+)"|filename=\s*([^;]+)/i.exec(header);
@@ -29,13 +31,12 @@
 
   type Options = { baseUrl?: string };
 
-  export function useDownloadArtifact(opts: Options = {}) {
-    const baseUrl = opts.baseUrl ?? "http://localhost:8000";
-
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  export function useDownloadArtifact(_opts: Options = {}) {
     const mutation = useMutation<DownloadResult, Error, string>({
       mutationFn: async (runId: string) => {
-        const { token } = useAuthStore.getState(); // Zustandból nem-hook környezetben
-        const res = await fetch(`${baseUrl}/runs/${runId}/artifact.zip`, {
+        const { token } = useAuthStore.getState(); 
+        const res = await fetch(`${API_BASE_URL}/runs/${runId}/artifact.zip`, {
           headers: { Authorization: `Bearer ${token ?? ""}` },
         });
         if (!res.ok) {
@@ -47,13 +48,10 @@
         const objectUrl = URL.createObjectURL(blob);
         return { blob, filename, objectUrl };
       },
-      // opcionálisan itt auto-letöltést is triggerezhetsz:
-      // onSuccess: ({ blob, filename }) => downloadBlob(blob, filename),
     });
 
     return {
       ...mutation,
-      // kényelmi wrapper: azonnal ment is
       downloadAndSave: async (runId: string) => {
         const res = await mutation.mutateAsync(runId);
         downloadBlob(res.blob, res.filename);

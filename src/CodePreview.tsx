@@ -1,4 +1,3 @@
-// CodePreview.tsx
 import { useEffect } from "react";
 import { SandpackPreview, useSandpack, SandpackLayout } from "@codesandbox/sandpack-react";
 import useProjectStore from "./state/ProjectStore";
@@ -12,8 +11,7 @@ export default function CodePreview() {
 
   useEffect(() => {
     dispatch({ type: "refresh" });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectFilesHash]);
+  }, [dispatch, projectFilesHash]);
 
   return (
     <div className="flex flex-col w-full h-full">

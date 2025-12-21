@@ -2,12 +2,14 @@ import { useMutation } from "@tanstack/react-query";
 import useAuthStore from "../state/useAuthStore";
 import { useRunStore } from "../state/runStore";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
 export interface KillRunResponse {
   ok: boolean;
   kill_requested: boolean;
 }
 
-export function useKillRun(baseUrl: string = "http://localhost:8000") {
+export function useKillRun() {
   const token = useAuthStore((state) => state.token);
   const { reset } = useRunStore();
 
@@ -17,7 +19,7 @@ export function useKillRun(baseUrl: string = "http://localhost:8000") {
         throw new Error("No auth token available");
       }
 
-      const res = await fetch(`${baseUrl}/runs/${runId}/kill`, {
+      const res = await fetch(`${API_BASE_URL}/runs/${runId}/kill`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -39,7 +41,7 @@ export function useKillRun(baseUrl: string = "http://localhost:8000") {
 
   return {
     ...mutation,
-    killRun: mutation.mutate,         // callback style
-    killRunAsync: mutation.mutateAsync, // promise style
+    killRun: mutation.mutate,  
+    killRunAsync: mutation.mutateAsync, 
   };
 }

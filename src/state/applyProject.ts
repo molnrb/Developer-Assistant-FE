@@ -1,4 +1,3 @@
-// state/applyProject.ts
 import useProjectStore from "../state/ProjectStore";
 import type { NormalizedProject } from "../services/ProjectLoader";
 

@@ -1,7 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
 import useProjectStore from "../state/ProjectStore";
 import useAuthStore from "../state/useAuthStore";
-import { twBuiltCss } from "../util/twBuiltCss"; // String.raw`...` big string
+{/*import { twBuiltCss } from "../util/twBuiltCss";*/}
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
 
 type FullProjectResponse = {
   id: string;
@@ -12,7 +14,7 @@ type FullProjectResponse = {
 
 async function fetchProject(projectId: string): Promise<FullProjectResponse> {
   const { token } = useAuthStore.getState();
-  const res = await fetch(`http://localhost:8000/database/get_project/${projectId}`, {
+  const res = await fetch(`${API_BASE_URL}/database/get_project/${projectId}`, {
     headers: { Authorization: `Bearer ${token ?? ""}` },
   });
   if (!res.ok) {
@@ -23,8 +25,7 @@ async function fetchProject(projectId: string): Promise<FullProjectResponse> {
   return res.json();
 }
 
-// --- NEW: inline the CSS into <head> as <style id="tw-built"> ---
-function ensureInlineTw(html: string | undefined, css: string): string {
+{/*function ensureInlineTw(html: string | undefined, css: string): string {
   const styleBlock = `<style id="tw-built">${css}</style>`;
   if (!html) {
     return `<!doctype html><html><head>${styleBlock}
@@ -34,13 +35,12 @@ function ensureInlineTw(html: string | undefined, css: string): string {
 <script type="module" src="/src/main.tsx"></script>
 </body></html>`;
   }
-  if (html.includes('id="tw-built"')) return html;           // already injected
+  if (html.includes('id="tw-built"')) return html; 
   if (/<head[^>]*>/i.test(html)) {
     return html.replace(/<head[^>]*>/i, (m) => `${m}\n${styleBlock}`);
   }
-  // fallback: create a head and inject
   return `<!doctype html><html><head>${styleBlock}</head>${html.replace(/<!doctype html>/i, "").replace(/<html[^>]*>/i, "").replace(/<\/html>/i, "")}</html>`;
-}
+}*/}
 
 export default function useFetchProject() {
   const getProjectStore = useProjectStore;
@@ -55,7 +55,6 @@ export default function useFetchProject() {
       if (!data) return;
 
       try {
-        // normalize files (NO leading "/")
         const files = (data.files ?? []).map((f) => {
           const content = typeof f.content === "object"
             ? JSON.stringify(f.content, null, 2)
@@ -63,17 +62,13 @@ export default function useFetchProject() {
           return { name: f.name, content };
         });
 
-        // ensure index.html exists + INLINE Tailwind
-        const idx = files.findIndex(f => f.name.endsWith("index.html"));
+        {/*const idx = files.findIndex(f => f.name.endsWith("index.html"));
         if (idx >= 0) {
           files[idx] = { ...files[idx], content: ensureInlineTw(files[idx].content, twBuiltCss) };
         } else {
           files.push({ name: "index.html", content: ensureInlineTw(undefined, twBuiltCss) });
-        }
+        }*/}
 
-        // IMPORTANT: do NOT add "styles/tw-built.css" file and do NOT add a <link> tag
-
-        // single atomic update
         store.setFiles(files);
         store.setActiveFile(files[0]?.name ?? null);
         store.renameProject(data.title);

@@ -1,17 +1,18 @@
 import CodeEditor from "./CodeEditor";
-import CodePreview from "./CodePreview";
 import { SandpackProvider } from "@codesandbox/sandpack-react";
 import useProjectStore from "./state/ProjectStore";
+import { ProjectPreview } from "./ProjectPreview";
+import CodePreview from "./CodePreview";
+import useUIStateStore from "./state/UIStateStore";
 
 
 export default function ReactSandboxEnvironment({ view }: { view: "editor" | "preview" }) {
   const { getProject } = useProjectStore();
+  const { isSandboxMode } = useUIStateStore();
 
   const files: Record<string, { code: string; hidden?: boolean }> = Object.fromEntries(
     (getProject()?.files || []).map((file) => [ `/${file.name}`, { code: file.content } ])
   );
-
-  // 2) Hozzáadjuk a prebuilt Tailwind CSS-t, csak a preview-hoz (hidden, nem látszik az editorban)
 
 
 
@@ -50,7 +51,6 @@ export default function ReactSandboxEnvironment({ view }: { view: "editor" | "pr
     <div className="flex-1 w-full h-full overflow-hidden">
       <SandpackProvider
         options={{
-          bundlerURL: "https://sandpack-bundler.codesandbox.io",
           autoReload: true,
           autorun: true,
           recompileMode: "immediate",
@@ -66,7 +66,7 @@ export default function ReactSandboxEnvironment({ view }: { view: "editor" | "pr
           },
         }}
       >
-        {view === "editor" ? <CodeEditor /> : <CodePreview />}
+        {view === "editor" ? <CodeEditor /> : isSandboxMode ? <CodePreview /> : <ProjectPreview runId={getProject()?.id || ""} />}
       </SandpackProvider>
     </div>
   );

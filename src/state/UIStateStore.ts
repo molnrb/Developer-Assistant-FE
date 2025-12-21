@@ -1,20 +1,19 @@
 import { create } from 'zustand'
 
 type UIState = {
-  isSettingsOpen: boolean,
+  isSandboxMode: boolean,
 };
 
 type UIStateActions = {
-  setIsSettingsOpen: (open: boolean) => void
+  setIsSandboxMode: (sandbox: boolean) => void,
 }
 
 type UIStateStore = UIState & UIStateActions;
 
 const useUIStateStore = create<UIStateStore>((set) => ({
-  isSettingsOpen: false,
-
-  setIsSettingsOpen: (open) => {
-    set({ isSettingsOpen: open })
+  isSandboxMode: false,
+  setIsSandboxMode: (sandbox) => {
+    set({ isSandboxMode: sandbox })
   },
 }))
 

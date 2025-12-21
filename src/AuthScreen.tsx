@@ -1,5 +1,8 @@
 import { useState } from "react";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
+
 export default function AuthScreen({ onAuthSuccess }: { onAuthSuccess: (token: string) => void }) {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
@@ -15,7 +18,7 @@ export default function AuthScreen({ onAuthSuccess }: { onAuthSuccess: (token: s
       : { username, password };
 
     try {
-      const res = await fetch(`http://localhost:8000${endpoint}`, {
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),

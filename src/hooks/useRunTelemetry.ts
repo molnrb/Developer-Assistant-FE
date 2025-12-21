@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import useAuthStore from "../state/useAuthStore";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
+
 export type RunTelemetry = {
   id: string;
   status: "passed" | "running";
@@ -13,19 +16,18 @@ export type RunTelemetry = {
 
 type Options = {
   enabled?: boolean;
-  refetchMs?: number; // polling periódus, amíg nem "passed"
-  baseUrl?: string;   // pl. "http://localhost:8000"
+  refetchMs?: number; 
+  baseUrl?: string;   
 };
 
 export function useRunTelemetry(runId: string | null, opts: Options = {}) {
   const token = useAuthStore((s) => s.token);
-  const baseUrl = opts.baseUrl ?? "http://localhost:8000";
 
   return useQuery<RunTelemetry>({
     queryKey: ["runs", "telemetry", runId],
     enabled: !!runId && (!!token) && (opts.enabled ?? true),
     queryFn: async () => {
-      const res = await fetch(`${baseUrl}/runs/${runId}/telemetry`, {
+      const res = await fetch(`${API_BASE_URL}/runs/${runId}/telemetry`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
@@ -38,7 +40,6 @@ export function useRunTelemetry(runId: string | null, opts: Options = {}) {
       }
       return res.json();
     },
-    // poll until passed
     refetchInterval: (data) =>
       (((data as unknown) as RunTelemetry | undefined)?.status === "passed") ? false : (opts.refetchMs ?? 1500),
     refetchOnWindowFocus: false,

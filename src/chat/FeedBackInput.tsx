@@ -4,18 +4,21 @@ import { useRunStore } from "../state/runStore";
 import useProjectStore from "../state/ProjectStore";
 import useAuthStore from "../state/useAuthStore";
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000"
+
+
 export function ModifyProject() {
   const { prompt, handleKeyDown, handleChange } = useChatInput("", () => handleStart(prompt));
-  const { getProject, addMessage } = useProjectStore();
+  const { getProject } = useProjectStore();
   const project = getProject();
   const token = useAuthStore((s) => s.token);
-  const { setRunning, reset, setRunId } = useRunStore();
+  const { setRunning, reset, setRunId, setRunType, appendLog } = useRunStore();
 
   async function handleStart(prompt: string) {
     const id = project?.id;
     if (!prompt.trim() || !id) return;
 
-    await fetch(`http://localhost:8000/runs/${id}/modify`, {
+    await fetch(`${API_BASE_URL}/runs/${id}/modify`, {
       method: "POST",
       headers: { "Content-Type": "application/json" ,
         Authorization: `Bearer ${token}`,
@@ -25,26 +28,24 @@ export function ModifyProject() {
     reset();
     setRunId(id);
     setRunning(true);
-    addMessage(prompt, true);
+    setRunType("modify");
+    appendLog(prompt, true);
   }
 
   return (
     <div className="w-full flex justify-center items-center p-4 dark:bg-zinc-900">
       <div className="flex items-center w-full max-w-3xl rounded-full bg-zinc-800 px-4 py-2 shadow-sm border border-zinc-700">
-        {/* Left + icon */}
         <PlusIcon className="h-5 w-5 text-zinc-400 mr-3" />
 
-        {/* Textarea input */}
         <textarea
           value={prompt}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
           rows={1}
-          placeholder="Kérdezz bármit..."
+          placeholder="Modify your project..."
           className="w-full resize-none bg-transparent text-base text-zinc-100 placeholder-zinc-500 focus:outline-none focus:ring-0 scrollbar-none"
         ></textarea>
 
-        {/* Send button */}
         {prompt.length > 0  && (
           <button
             onClick={() => handleStart(prompt)}

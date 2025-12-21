@@ -7,6 +7,9 @@ import useProjectStore from "../state/ProjectStore";
 import { useUpdateTitle } from '../hooks/useUpdateTitle';
 import useAuthStore from "../state/useAuthStore";
 import { useAppView } from "../hooks/useAppView";
+import { useKillRun } from "../hooks/useKillRun";
+import { useDeleteProject } from "../hooks/useProjectHooks";
+import useUIStateStore from "../state/UIStateStore";
 
 type Project = { id: string; title: string; updatedAt?: string };
 
@@ -21,19 +24,22 @@ export default function Header({
 }: HeaderProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const  view  = useAppView();
+  const { killRun, isPending: isKilling } = useKillRun();
   const { logout } = useAuthStore();
   const projectStore = useProjectStore();
-  const [open, setOpen] = useState(false);         // project switcher
-  const [menuOpen, setMenuOpen] = useState(false); // hamburger menü
-  const [renaming, setRenaming] = useState(false); // cím átírása
+  const [open, setOpen] = useState(false);         
+  const [menuOpen, setMenuOpen] = useState(false); 
+  const [renaming, setRenaming] = useState(false); 
   const [query, setQuery] = useState("");
   const [newTitle, setNewTitle] = useState(projectStore.project?.title ?? "");
+  const deleteProject = useDeleteProject();
+
+  const { isSandboxMode, setIsSandboxMode } = useUIStateStore();
 
   const { projects, isLoading, isError, error } = useProjects(open);
   const { getProject: loadProject, isPending } = useLoadProject();
 
 
-  // --- hooks a menüpontokhoz ---
   const { mutate: updateTitle } = useUpdateTitle();
   const { downloadAndSave, isPending: isDownloading } = useDownloadArtifact();
   const { data: telemetry } = useRunTelemetry(runId ?? null, {
@@ -46,7 +52,6 @@ export default function Header({
   const menuRef = useRef<HTMLDivElement>(null);
   const menuBtnRef = useRef<HTMLButtonElement>(null);
 
-  // outside click + Esc mindkét panelhez
   useEffect(() => {
     const onDoc = (e: MouseEvent) => {
       const t = e.target as Node;
@@ -81,9 +86,7 @@ export default function Header({
   return (
     <header className="sticky top-0 z-40 h-14 w-full bg-[#0f1115]/85 backdrop-blur border-b border-[#232637] text-white">
       <div className="relative h-full">
-        {/* left rail */}
         <div className="absolute inset-y-0 left-0 flex items-center gap-2 pl-4">
-          {/* HAMBURGER (3 menüponttal) */}
           <div className="relative">
             <button
               ref={menuBtnRef}
@@ -103,10 +106,6 @@ export default function Header({
                 role="menu"
               >
                 
-
-                
-
-                {/* 3) New project */}
                 <button
                   onClick={() => {
                     if (!onNewProject) return;
@@ -120,7 +119,17 @@ export default function Header({
                   New project
                 </button>
 
-                {/* 1) Download artifact */}
+                <button
+                  onClick={() => {
+                    setIsSandboxMode(!isSandboxMode);
+                    setMenuOpen(false);
+                  }}
+                  className={`w-full text-left px-3 py-2.5 text-sm hover:bg-[#151924] border-[#232637] ${!onNewProject ? "opacity-50 cursor-not-allowed" : ""}`}
+                  role="menuitem"
+                >
+                  Change preview to {isSandboxMode ? "iFrame" : "Sandbox"}
+                </button>
+
                 <button
                   onClick={async () => {
                     const project = projectStore.getProject();
@@ -136,7 +145,6 @@ export default function Header({
                   {isDownloading ? "Downloading…" : "Download artifact (.zip)"}
                 </button>
 
-                {/* 2) Run telemetry (élő státusz) */}
                 <div className="px-3 py-2.5 text-sm border-t border-[#232637]">
                   <div className="flex items-center justify-between">
                     <span className="text-gray-300">Telemetry</span>
@@ -146,16 +154,17 @@ export default function Header({
                   </div>
                   <div className="mt-2 grid grid-cols-2 gap-2 text-xs text-gray-400">
                     <div>Steps: <span className="text-gray-200">{telemetry?.steps?.length ?? (runId ? "…" : "-")}</span></div>
-                    <div>Files: <span className="text-gray-200">{telemetry?.filesCount ?? (runId ? "…" : "-")}</span></div>
-                    <div>Plan: <span className="text-gray-200">{telemetry?.planCount ?? (runId ? "…" : "-")}</span></div>
+                    <div>Files Ready: <span className="text-gray-200">{telemetry?.filesCount ?? (runId ? "…" : "-")}</span></div>
+                    <div>Planned Files: <span className="text-gray-200">{telemetry?.planCount ?? (runId ? "…" : "-")}</span></div>
                     <div>Tests: <span className="text-gray-200">{telemetry?.metrics?.test ? JSON.stringify(telemetry.metrics.test) : (runId ? "…" : "-")}</span></div>
+                    <div>Tokens: <span className="text-gray-200">{typeof telemetry?.tokens === 'object' ? JSON.stringify(telemetry.tokens) : telemetry?.tokens ?? (runId ? "…" : "-")}</span></div>
+                    <div>Metrics: <span className="text-gray-200">{typeof telemetry?.metrics === 'object' ? JSON.stringify(telemetry.metrics) : telemetry?.metrics ?? (runId ? "…" : "-")}</span></div>
                   </div>
                 </div>
               </div>
             )}
           </div>
 
-          {/* project switcher */}
           <div className="relative">
             {!renaming ? (
               <div
@@ -194,7 +203,6 @@ export default function Header({
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
                 onBlur={() => {
-                  // opcionálisan: ha nem változott, ne hívjunk semmit
                   if (newTitle.trim() && newTitle !== projectStore.project?.title) {
                     projectStore.renameProject(newTitle);
                     updateTitle(newTitle);
@@ -222,7 +230,6 @@ export default function Header({
                 className="absolute left-0 mt-2 w-[320px] rounded-xl overflow-hidden border border-[#232637] bg-[#0e1117] shadow-xl"
                 role="listbox"
               >
-                {/* search */}
                 <div className="p-2 border-b border-[#232637]">
                   <div className="flex items-center gap-2 px-2 h-9 rounded-md bg-[#141824]">
                     <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
@@ -239,55 +246,116 @@ export default function Header({
                   </div>
                 </div>
 
-                {/* list */}
                 <div className="max-h-72 overflow-auto">
-                  {isLoading && <div className="px-3 py-3 text-sm text-gray-400">Loading…</div>}
+                  {isLoading && (
+                    <div className="px-3 py-3 text-sm text-gray-400">Loading…</div>
+                  )}
                   {isError && (
                     <div className="px-3 py-3 text-sm text-red-400">
-                      {(error as Error)?.message ?? "Failed to load projects"}
+                      {(error as Error)?.message ?? 'Failed to load projects'}
                     </div>
                   )}
                   {!isLoading && !isError && filtered.length === 0 && (
                     <div className="px-3 py-3 text-sm text-gray-400">No projects found.</div>
                   )}
 
-                  {!isLoading && !isError && filtered.map((p) => {
-                    const selected = p.id === projectStore.project?.id;
-                    return (
-                      <button
-                        key={p.id}
-                        onClick={() => {
-                          loadProject(p.id);
-                          setOpen(false);
-                        }}
-                        className={`w-full text-left px-3 py-2.5 text-sm hover:bg-[#151924] ${selected ? "bg-[#141824]" : ""} ${isPending ? "opacity-70 cursor-wait" : ""}`}
-                        role="option"
-                        aria-selected={selected}
-                        disabled={isPending}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="truncate">{p.title}</span>
-                          {selected && (
-                            <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2">
-                              <path d="M20 6L9 17l-5-5" />
-                            </svg>
-                          )}
-                        </div>
-                        {p.updatedAt && (
-                          <div className="text-[11px] text-gray-400 mt-0.5">
-                            Updated {new Date(p.updatedAt).toLocaleDateString()}
+                  {!isLoading &&
+                    !isError &&
+                    filtered.map((p) => {
+                      const selected = p.id === projectStore.project?.id;
+                      const isDeleting =
+                        deleteProject.isPending && deleteProject.variables === p.id;
+
+                      return (
+                        <div
+                          key={p.id}
+                          onClick={() => {
+                            if (isPending || isDeleting) return;
+                            loadProject(p.id);
+                            setOpen(false);
+                          }}
+                          className={`w-full text-left px-3 py-2.5 text-sm hover:bg-[#151924] cursor-pointer ${
+                            selected ? 'bg-[#141824]' : ''
+                          } ${isPending || isDeleting ? 'opacity-70 cursor-wait' : ''}`}
+                          role="option"
+                          aria-selected={selected}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="truncate">{p.title}</span>
+                                {selected && (
+                                  <svg
+                                    viewBox="0 0 24 24"
+                                    className="w-4 h-4"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                  >
+                                    <path d="M20 6L9 17l-5-5" />
+                                  </svg>
+                                )}
+                              </div>
+                              {p.updatedAt && (
+                                <div className="text-[11px] text-gray-400 mt-0.5">
+                                  Updated {new Date(p.updatedAt).toLocaleDateString()}
+                                </div>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              className="ml-2 text-xs text-gray-500 hover:text-red-400 shrink-0"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (
+                                  window.confirm(
+                                    `Are you sure you want to delete project "${p.title}"?`
+                                  )
+                                ) {
+                                  deleteProject.mutate(p.id);
+                                }
+                              }}
+                              disabled={isDeleting}
+                              aria-label={`Delete project ${p.title}`}
+                            >
+                              {isDeleting ? (
+                                <span className="text-xs">…</span>
+                              ) : (
+                                <svg
+                                  viewBox="0 0 24 24"
+                                  className="w-4 h-4"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  strokeWidth="2"
+                                >
+                                  <path d="M3 6h18" />
+                                  <path d="M10 11v6" />
+                                  <path d="M14 11v6" />
+                                  <path d="M5 6l1 14h12l1-14" />
+                                  <path d="M9 6V4h6v2" />
+                                </svg>
+                              )}
+                            </button>
                           </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                        </div>
+                      );
+                    })}
                 </div>
               </div>
             )}
           </div>
+          { view==="run" && (
+            <button
+              disabled={isKilling}
+              onClick={() => killRun(runId || "")}
+              className="px-3 py-1.5 rounded bg-red-900 text-sm text-white"
+            >
+              {isKilling ? "Stopping…" : "Cancel run"}
+            </button>
+          )}
         </div>
 
-        {/* right rail */}
         <div className="absolute inset-y-0 right-0 flex items-center pr-4">
           <div className="flex items-center gap-3">
             

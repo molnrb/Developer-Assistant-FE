@@ -6,15 +6,12 @@ const useChatInput = (initialValue: string, sendUserPrompt: () => void) => {
 
 
 
-    // Handles keydown events in the textarea.
     const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
         if (event.key === 'Enter') {
             event.preventDefault()
-            // Shift + Enter or Ctrl + Enter inserts a new line.
             if (event.shiftKey || event.ctrlKey) {
                 setPrompt(prev => prev + '\n')
             } else {
-                // Enter alone triggers the sendUserPrompt function.
                 sendUserPrompt()
             }
         }

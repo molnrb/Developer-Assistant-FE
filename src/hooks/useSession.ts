@@ -1,4 +1,3 @@
-// hooks/useSession.ts
 import { useEffect, useState } from "react";
 import useAuthStore from "../state/useAuthStore";
 import { validateToken } from "./ValidateToken";

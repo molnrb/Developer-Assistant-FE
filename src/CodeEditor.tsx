@@ -21,7 +21,6 @@ import useAuthStore from "./state/useAuthStore";
 import { useDebouncedFileSave } from "./hooks/useDebouncedFileSave";
 import { useRenameFile } from "./hooks/useRenameFile";
 
-// <- ezek a korábban adott hookok (API_BASE-t igazítsd a backendhez)
 import { useAddFile, useDeleteFile } from "./hooks/useProjectHooks";
 
 type TreeNode =
@@ -82,7 +81,6 @@ export default function CodeEditor() {
     token,
   });
 
-  // ---- Hooks a szerverhez ----
   const { renameFile, isRenaming } = useRenameFile({
     projectId: project?.id ?? "",
     token,
@@ -147,7 +145,6 @@ export default function CodeEditor() {
     }
   };
 
-  // ---- ADD FILE (lokális optimistic + szerver PATCH /files/add) ----
   const handleAddFile = () => {
     if (!project) return;
     const newName = prompt("New file path (e.g., src/components/NewFile.tsx):");
@@ -156,19 +153,16 @@ export default function CodeEditor() {
       alert("File already exists!");
       return;
     }
-    // optimistic local
     const initialContent = "// New file";
     const nextFiles = [...project.files, { name: newName, content: initialContent }];
     setFiles(nextFiles);
     setActiveFile(newName);
 
-    // server call
     addFileMutate(
       { name: newName, content: initialContent },
       {
-        onError: (err: { message: unknown; }) => {
+        onError: (err: { message: unknown }) => {
           alert(err instanceof Error ? err.message : "Failed to add file");
-          // rollback: vedd ki a hozzáadott fájlt
           setFiles(project.files);
           if (activeFile && activeFile !== newName) {
             setActiveFile(activeFile);
@@ -181,7 +175,6 @@ export default function CodeEditor() {
     );
   };
 
-  // ---- DELETE FILE (lokális optimistic + szerver PATCH /files/delete) ----
   const handleDeleteFile = (name: string) => {
     if (!project) return;
     if (!confirm(`Delete ${name}?`)) return;
@@ -190,20 +183,17 @@ export default function CodeEditor() {
     const newFiles = prevFiles.filter((file) => file.name !== name);
     const prevActive = activeFile ?? null;
 
-    // optimistic local
     setFiles(newFiles);
     if (name === activeFile) {
       const fallback = newFiles[0]?.name ?? null;
       setActiveFile(fallback);
     }
 
-    // server call
     deleteFileMutate(
       { name },
       {
-        onError: (err: { message: unknown; }) => {
+        onError: (err: { message: unknown }) => {
           alert(err instanceof Error ? err.message : "Failed to delete file");
-          // rollback
           setFiles(prevFiles);
           setActiveFile(prevActive);
         },
@@ -211,7 +201,6 @@ export default function CodeEditor() {
     );
   };
 
-  // ---- RENAME FILE (a te hooked már kezeli az optimistic-et) ----
   const handleRenameFile = (oldName: string) => {
     if (!project) return;
     const oldBase = oldName.split("/").pop() ?? oldName;
@@ -323,18 +312,20 @@ export default function CodeEditor() {
     );
   }
 
-  // státusz-szöveg
   const status =
     isRenaming ? "Renaming…" : isSaving ? "Saving…" : isAdding ? "Adding…" : isDeleting ? "Deleting…" : "";
 
   return (
-    <div className="h-screen w-full grid grid-cols-[280px_1fr] grid-rows-[44px_1fr] bg-zinc-100 dark:bg-zinc-900" onKeyDown={handleKeyDown}>
+    <div
+      className="h-screen w-full grid grid-cols-[280px_1fr] grid-rows-[44px_1fr] bg-zinc-100 dark:bg-zinc-900"
+      onKeyDown={handleKeyDown}
+    >
       <header className="col-span-2 h-11 border-b border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 backdrop-blur flex items-center px-3">
         <div className="text-sm font-medium text-zinc-700 dark:text-zinc-200">{project?.title ?? "Project"}</div>
         <div className="ml-auto text-xs text-zinc-500 dark:text-zinc-400">{status}</div>
       </header>
 
-      <aside className="border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-2 flex flex-col">
+      <aside className="border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/40 p-2 flex flex-col min-h-0">
         <div className="flex items-center justify-between px-2 py-1">
           <span className="text-xs uppercase tracking-wide text-zinc-600 dark:text-zinc-400">Files</span>
           <button
@@ -346,7 +337,7 @@ export default function CodeEditor() {
             New
           </button>
         </div>
-        <div className="mt-2 overflow-auto pr-1 flex-1 flex flex-col gap-1">
+        <div className="mt-2 overflow-y-auto pr-1 flex-1 flex flex-col gap-1">
           {tree.length === 0 ? (
             <div className="text-xs text-zinc-500 px-2 py-2">No files yet</div>
           ) : (
@@ -365,7 +356,7 @@ export default function CodeEditor() {
           <CodeMirror
             value={localCode}
             height="100%"
-            extensions={[javascript({ typescript: true }), fitTheme, scrollPastEnd]}
+            extensions={[javascript({ typescript: true }), fitTheme, scrollPastEnd, EditorView.lineWrapping]}
             theme="dark"
             onChange={(val) => {
               setLocalCode(val);
@@ -374,7 +365,11 @@ export default function CodeEditor() {
                 save(val);
               }
             }}
-            basicSetup={{ lineNumbers: true, foldGutter: true, highlightActiveLineGutter: true }}
+            basicSetup={{
+              lineNumbers: true,
+              foldGutter: true,
+              highlightActiveLineGutter: true,
+            }}
             style={{ fontSize: 14, height: "100%" }}
           />
         </div>
